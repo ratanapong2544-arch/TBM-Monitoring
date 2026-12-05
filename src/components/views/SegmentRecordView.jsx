@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Layers, ChevronRight, Save, Loader2, Camera, Clock, History, AlertTriangle } from "lucide-react";
 import { parseCH, formatCH } from "../../utils/formatters";
-import { offsetRingNo, calculateSoilVolume, handleFileUpload } from "../../utils/helpers";
+import { offsetRingNo, calculateSoilVolume, handleFileUpload, permanentRingNumber, ringOrderProblem } from "../../utils/helpers";
 import { buildMutationEnvelope, refuseAmbiguousRecord } from "../../offline/mutationEnvelope";
 import { SegmentedToggle } from "../../ui-ux-pro-max";
 import StickyActionBar from "../../ui-ux-pro-max/components/StickyActionBar";
@@ -114,7 +114,15 @@ const SegmentRecordView = ({ projectInfo, handleProjectInfoChange, segmentRecord
     // that ring, and the shift report attributes a ring to a shift by them — they follow its own.
     if (lateRing && name === "shift") { newFormData.excavShift = value; newFormData.installShift = value; }
     if (name === "typeRing") newFormData.length = value === "C1" ? "1.40" : "0.90";
-    if (name === "startCH" || name === "length" || name === "typeRing") {
+    // a forgotten ring starts where the ring before it finished — the crew typed P1274's chainage by
+    // hand, or kept the offered one, and it landed on top of P1284 (2026-12-04)
+    let ringBefore = null;
+    if (lateRing && name === "ringNo") {
+      const n = permanentRingNumber(value);
+      ringBefore = n == null ? null : segmentRecords.find(r => permanentRingNumber(r.ringNo) === n - 1 && r.finishCH);
+      if (ringBefore) newFormData.startCH = formatCH(parseCH(ringBefore.finishCH));
+    }
+    if (ringBefore || name === "startCH" || name === "length" || name === "typeRing") {
       const start = parseCH(newFormData.startCH);
       const len = parseFloat(newFormData.length) || 0;
       if (start !== 0) newFormData.finishCH = formatCH(start - len);
@@ -130,6 +138,9 @@ const SegmentRecordView = ({ projectInfo, handleProjectInfoChange, segmentRecord
     setIsSaving(true);
     const machineAtSave = machine;
     const cleanRingNo = String(formData.ringNo).trim().toUpperCase();
+    // only a new ring: re-saving the open ring is the re-identification guard's to judge
+    const orderProblem = formData.id ? null : ringOrderProblem(segmentRecords, cleanRingNo, { late: lateRing });
+    if (orderProblem) { alert(orderProblem); setIsSaving(false); return; }
     const recordData = { ...projectInfo, ...formData, ringNo: cleanRingNo, soilVolume: calculateSoilVolume(formData.length) };
 
     const isUpdate = Boolean(formData.id);

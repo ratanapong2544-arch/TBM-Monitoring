@@ -196,3 +196,56 @@ test("typing another ring over the open ring points at กรอกย้อน�
   expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining("กรอกย้อนหลัง"));
   view.unmount();
 });
+
+// TBM1 2026-12-02: P1275 typed over the offered P1274 — every later ring sat one ring off
+const tbm1 = [
+  { id: "seg_1273", ringNo: "P1273", installType: "Permanent", typeRing: "C1", length: 1.4, startCH: "7+137.61", finishCH: "7+136.21", status: "Completed" },
+  { id: "seg_1275", ringNo: "P1275", installType: "Permanent", typeRing: "C1", length: 1.4, startCH: "7+134.81", finishCH: "7+133.41", status: "Completed" },
+];
+
+test("the regular form refuses a ring number that skips the next ring, and sends nothing", async () => {
+  const view = render({ onMutate, machine: "TBM1", segmentRecords: tbm1 });
+  type(view.container, "ringNo", "P1277");
+  await submit(view.container);
+
+  expect(onMutate).not.toHaveBeenCalled();
+  expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining("P1276"));
+  view.unmount();
+});
+
+test("the regular form sends a forgotten ring to กรอกย้อนหลัง instead of saving it with the next ring's chainage", async () => {
+  const view = render({ onMutate, machine: "TBM1", segmentRecords: tbm1 });
+  type(view.container, "ringNo", "P1274");
+  await submit(view.container);
+
+  expect(onMutate).not.toHaveBeenCalled();
+  expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining("กรอกย้อนหลัง"));
+  view.unmount();
+});
+
+test("a forgotten ring takes its chainage from the ring before it", async () => {
+  const view = render({ onMutate, machine: "TBM1", segmentRecords: tbm1 });
+  await click(button(view.container, /กรอกย้อนหลัง/));
+  type(view.container, "ringNo", "P1274");
+  type(view.container, "date", "2026-11-27");
+  type(view.container, "installEndTime", "12:40");
+  await submit(view.container);
+
+  expect(alertSpy).not.toHaveBeenCalled();
+  expect(sent(onMutate, 0).payload).toEqual(expect.objectContaining({ ringNo: "P1274", startCH: "7+136.21", finishCH: "7+134.81" }));
+  view.unmount();
+});
+
+test("กรอกย้อนหลัง refuses a ring already on the sheet and a ring after the latest", async () => {
+  const view = render({ onMutate, machine: "TBM1", segmentRecords: tbm1 });
+  await click(button(view.container, /กรอกย้อนหลัง/));
+  type(view.container, "ringNo", "P1273");
+  type(view.container, "date", "2026-11-27");
+  await submit(view.container);
+  type(view.container, "ringNo", "P1276");
+  await submit(view.container);
+
+  expect(onMutate).not.toHaveBeenCalled();
+  expect(alertSpy.mock.calls.map(c => c[0])).toEqual([expect.stringContaining("Data Log"), expect.stringContaining("ฟอร์มปกติ")]);
+  view.unmount();
+});

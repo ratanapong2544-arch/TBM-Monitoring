@@ -62,6 +62,31 @@ export const inRingOrder = (rows) => {
   return [...rows].sort((a, b) => permanentNumber(a) - permanentNumber(b));
 };
 
+// A new permanent ring has to come next in line. TBM1 2026-12-02: P1275 was typed over the offered
+// P1274 and took its chainage, so every later ring sat one ring off until P1274 was entered on
+// 12-04 — over the offered P1284, with P1284's chainage. The regular form takes only the ring after
+// the highest; a ring behind it goes through กรอกย้อนหลัง, and a ring already on the sheet is
+// corrected at Data Log. Temporary rings count both ways (TBM1 T7→T1, TBM2 T7→T8), so only P rings.
+export const permanentRingNumber = (ringNo) => {
+  const match = String(ringNo == null ? "" : ringNo).trim().toUpperCase().match(PERMANENT_RING);
+  return match ? parseInt(match[1], 10) : null;
+};
+export const ringOrderProblem = (records, ringNo, { late = false } = {}) => {
+  const n = permanentRingNumber(ringNo);
+  if (n == null) return null;
+  const numbers = records.map(r => permanentRingNumber(r.ringNo)).filter(x => x != null);
+  if (numbers.includes(n)) return `ริง P${n} บันทึกไว้แล้ว — จะแก้ข้อมูลริงนี้ ให้แก้ที่ Data Log · Segment`;
+  if (numbers.length === 0) return null;
+  const highest = Math.max(...numbers);
+  if (late) {
+    return n > highest ? `ริง P${n} อยู่หลังริงล่าสุด (P${highest}) — ไม่ใช่ริงย้อนหลัง ให้กดยกเลิกแล้วกรอกในฟอร์มปกติ` : null;
+  }
+  if (n === highest + 1) return null;
+  return n > highest
+    ? `ข้ามเลขริงไม่ได้ — ริงถัดไปคือ P${highest + 1} ต้องกรอก P${highest + 1} ก่อน`
+    : `ริง P${n} อยู่ก่อนริงล่าสุด (P${highest}) — ริงที่ลืมกรอกให้กดปุ่ม "กรอกย้อนหลัง"`;
+};
+
 export const getRingNumeric = (ringStr) => {
   if (!ringStr) return 0;
   const match = String(ringStr).match(/\d+/);

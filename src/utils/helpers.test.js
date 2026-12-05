@@ -52,3 +52,28 @@ describe("shiftEventMinutes", () => {
     expect(shiftEventMinutes("10:00", "08:00", "Day")).toBe(0);
   });
 });
+
+describe("ringOrderProblem", () => {
+  const { ringOrderProblem } = require("./helpers");
+  const rows = ["T7", "P1272", "P1273", "P1275"].map(ringNo => ({ ringNo }));
+
+  test("the regular form takes only the ring after the highest", () => {
+    expect(ringOrderProblem(rows, "P1276")).toBeNull();
+    expect(ringOrderProblem(rows, "p1276 ")).toBeNull();
+    expect(ringOrderProblem(rows, "P1277")).toMatch(/ข้ามเลขริงไม่ได้.*P1276/);
+    expect(ringOrderProblem(rows, "P1274")).toMatch(/กรอกย้อนหลัง/);
+    expect(ringOrderProblem(rows, "P1275")).toMatch(/Data Log/);
+  });
+
+  test("a forgotten ring has to be behind the highest and not on the sheet yet", () => {
+    expect(ringOrderProblem(rows, "P1274", { late: true })).toBeNull();
+    expect(ringOrderProblem(rows, "P1273", { late: true })).toMatch(/Data Log/);
+    expect(ringOrderProblem(rows, "P1276", { late: true })).toMatch(/ฟอร์มปกติ/);
+  });
+
+  test("temporary rings and a machine with no permanent ring yet are not held to an order", () => {
+    expect(ringOrderProblem(rows, "T8")).toBeNull();
+    expect(ringOrderProblem([{ ringNo: "T7" }, { ringNo: "T8" }], "P1")).toBeNull();
+    expect(ringOrderProblem([], "P5")).toBeNull();
+  });
+});

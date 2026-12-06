@@ -62,26 +62,26 @@ test("Segment Trend: TBM2's ring target comes from TBM2's route", () => {
   view.unmount();
 });
 
-test("Segment Trend: TBM1's ring target is unchanged", () => {
+test("Segment Trend: TBM1 targets the plan's last ring, P6662", () => {
   const view = render(trend("TBM1"));
-  expect(view.container.textContent).toContain("19 / 6,460 ริง");   // round(8,874.683 / (26.10 / 19))
+  expect(view.container.textContent).toContain("19 / 6,662 ริง");   // PLAN_TOTAL_RINGS.TBM1 (plan of Dec 2026)
   view.unmount();
 });
 
-// TBM2 has no deadline yet (user 2026-09-25) — TBM1's 30 มิ.ย. 2571 is not TBM2's
+// TBM2 has no deadline yet (user 2026-09-25) — TBM1's 15 พ.ย. 2571 is not TBM2's
 test("Segment Trend: TBM2 shows no deadline and no on-time verdict", () => {
   const view = render(trend("TBM2"));
   const text = view.container.textContent;
   expect(text).toContain("กำหนดเสร็จ —");
   expect(text).toContain("ยังไม่มีกำหนดเสร็จ");
-  expect(text).not.toContain("มิ.ย. 71");
+  expect(text).not.toContain("พ.ย. 71");
   expect(text).not.toContain("ทันกำหนด");
   view.unmount();
 });
 
-test("Segment Trend: TBM1 keeps its deadline", () => {
+test("Segment Trend: TBM1 is due on the plan's last day, พ.ย. 71", () => {
   const view = render(trend("TBM1"));
-  expect(view.container.textContent).toContain("กำหนดเสร็จ มิ.ย. 71");
+  expect(view.container.textContent).toContain("กำหนดเสร็จ พ.ย. 71");
   view.unmount();
 });
 
@@ -105,7 +105,7 @@ test("Route & Schedule: TBM2 runs over its own route, IS4 → PS1, with no deadl
   expect(card).toContain("4,726.000 m");                         // IS4 → PS1
   expect(card).not.toMatch(/IS3|IS2|IS1/);
   expect(card).toContain("Progress : 0.55 %");                   // 26.10 / 4,726
-  expect(text).not.toContain("มิ.ย. 71");
+  expect(text).not.toContain("พ.ย. 71");
   expect(text).toContain("ยังไม่มีกำหนดเสร็จ");
   expect(text).not.toContain("เฟส 1 (Main Bore)");               // TBM1's phases
   expect(text).toContain("TBM2 จากรัชดา → ปากคลองซุง");
@@ -120,7 +120,7 @@ test("Route & Schedule: TBM1 keeps its route and deadline", () => {
   ["IS4-1", "IS3", "IS2", "IS1", "3,065.962 m"].forEach((s) => expect(card).toContain(s));
   expect(card).not.toContain("PS1");
   expect(card).toContain("Progress : 0.29 %");                   // 26.10 / 8,874.683
-  expect(text).toContain("กำหนด มิ.ย. 71");
+  expect(text).toContain("กำหนด พ.ย. 71");
   expect(text).toContain("เฟส 1 (Main Bore)");
   view.unmount();
 });

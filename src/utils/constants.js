@@ -26,7 +26,10 @@ export const CH_EXCAV_START = 8830.488; // CH เริ่มต้นขุด�
 export const TOTAL_ROUTE_DISTANCE = 8874.683; // ระยะทางรวมทั้งหมด (เมตร)
 // กำหนดแล้วเสร็จต่อเครื่อง (ใช้คำนวณเรทที่ต้องเร่ง + คาดเสร็จ) — null = ยังไม่มีกำหนด ⇒ ไม่เทียบกำหนด
 // TBM2 ยังไม่มีกำหนดเสร็จ (ผู้ใช้ 2026-09-25)
-export const PROJECT_DEADLINE = { TBM1: "2028-06-30", TBM2: null };
+// TBM1 ตามแผนงานติดตั้ง Segment ฉบับ ธ.ค. 2026 (IS4 ไป IS1): ริงสุดท้าย P6662 วันที่ 15 พ.ย. 2028
+export const PROJECT_DEADLINE = { TBM1: "2028-11-15", TBM2: null };
+// จำนวนริงทั้งหมดตามแผน — null = คิดจากระยะเส้นทาง ÷ ความยาวริงเฉลี่ย
+export const PLAN_TOTAL_RINGS = { TBM1: 6662, TBM2: null };
 
 // Route segments ต่อเครื่อง (ระยะสะสมจากจุดเริ่มของเครื่องนั้น)
 // TBM1: IS4-1 → IS3 → IS2 → IS1 · TBM2: IS4 → PS1 ไม่มีปล่องกลาง (ผู้ใช้ 2026-09-25)

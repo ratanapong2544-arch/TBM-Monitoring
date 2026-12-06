@@ -18,6 +18,7 @@ export function computePaceStats({
   totalRouteDistance = TOTAL_ROUTE_DISTANCE,
   filterStart = null,
   filterEnd = null,
+  planTotalRings = null,
 }) {
   // 1 record ต่อ ring เฉพาะ permanent
   const map = new Map();
@@ -28,7 +29,7 @@ export function computePaceStats({
   // ── ระดับโครงการ (คงที่ ไม่ขึ้นกับ filter) ──
   const totalDist = perm.reduce((s, r) => s + (parseFloat(r.length) || 0), 0);
   const avgLen = doneRings > 0 ? totalDist / doneRings : 1.4;
-  const targetRings = Math.round(totalRouteDistance / avgLen);
+  const targetRings = planTotalRings || Math.round(totalRouteDistance / avgLen);
   const remainingRings = Math.max(0, targetRings - doneRings);
 
   const allDates = perm.map((r) => formatDisplayDate(r.date)).filter(Boolean).sort();

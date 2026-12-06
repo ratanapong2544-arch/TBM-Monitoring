@@ -96,3 +96,9 @@ test("ไม่มีกำหนดเสร็จ (TBM2): ไม่คำน�
   // ยังไม่มีงานเลยก็ไม่ใช่ "ช้า" — ไม่มีกำหนดให้ช้ากว่า
   expect(computePaceStats({ ...BASE, segmentRecords: [], today: "2026-06-29", deadline: null }).behind).toBe(false);
 });
+
+test("a plan's own ring total replaces the route estimate", () => {
+  const recs = [{ ringNo: "P1", installType: "Permanent", length: 1.4, date: "2026-12-01" }];
+  expect(computePaceStats({ segmentRecords: recs, today: "2026-12-06", totalRouteDistance: 14, planTotalRings: 6662 }).targetRings).toBe(6662);
+  expect(computePaceStats({ segmentRecords: recs, today: "2026-12-06", totalRouteDistance: 14 }).targetRings).toBe(10);
+});

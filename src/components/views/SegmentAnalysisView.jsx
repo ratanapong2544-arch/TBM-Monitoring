@@ -5,7 +5,7 @@ import {
 import { filterByState } from "../../hooks/useGlobalFilter";
 import { formatDisplayDate, formatDisplayTime } from "../../utils/formatters";
 import { getRingNumeric, dedupeRings, isDayRing } from "../../utils/helpers";
-import { PROJECT_DEADLINE } from "../../utils/constants";
+import { PROJECT_DEADLINE, PLAN_TOTAL_RINGS } from "../../utils/constants";
 import { computePaceStats } from "../../utils/paceStats";
 import { ROUTE_TOTAL } from "../../utils/routeConfig";
 import { chartColors, axisTick, tooltipStyle } from "../../ui-ux-pro-max/chartTheme";
@@ -80,7 +80,7 @@ export default function SegmentAnalysisView({ segmentRecords = [], projectInfo, 
   const paceStats = useMemo(() => {
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
     // the ring target is this machine's route — left to the default it was TBM1's for every machine
-    return computePaceStats({ segmentRecords, today, filterStart, filterEnd, totalRouteDistance: ROUTE_TOTAL[machine] || 0, deadline });
+    return computePaceStats({ segmentRecords, today, filterStart, filterEnd, totalRouteDistance: ROUTE_TOTAL[machine] || 0, deadline, planTotalRings: PLAN_TOTAL_RINGS[machine] || null });
   }, [segmentRecords, filterStart, filterEnd, machine, deadline]);
 
   const windowLabel = segFilterMode === "all" ? "ทั้งโครงการ"

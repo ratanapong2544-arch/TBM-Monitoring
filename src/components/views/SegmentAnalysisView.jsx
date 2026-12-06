@@ -14,7 +14,7 @@ import {
 } from "recharts";
 import { fitAndPrint } from "../../utils/printFit";
 import { buildMutationEnvelope } from "../../offline/mutationEnvelope";
-import { planConfigFor } from "../../utils/planConfig";
+import { planConfigFor, withAnchoredPlanAcc } from "../../utils/planConfig";
 
 export default function SegmentAnalysisView({ segmentRecords = [], projectInfo, machine = "TBM1", filterState = {}, readOnly = false, onMutate, syncMeta, planConfig: planConfigProp }) {
   const filteredSegments = useMemo(() => filterByState(dedupeRings(segmentRecords), filterState), [segmentRecords, filterState]);
@@ -190,8 +190,6 @@ export default function SegmentAnalysisView({ segmentRecords = [], projectInfo, 
 
     const sorted = Array.from(datesMap.values()).sort((a, b) => a.date.localeCompare(b.date));
     let runningActual = parseFloat(planConfig.baseActualAcc) || 0;
-    let runningPlan = parseFloat(planConfig.basePlanAcc) || 0;
-    let prevDate = null;
 
     if (segFilterMode === "daily") {
       let baselineAcc = parseFloat(planConfig.baseActualAcc) || 0;
@@ -225,24 +223,18 @@ export default function SegmentAnalysisView({ segmentRecords = [], projectInfo, 
 
     const rows = sorted.map(day => {
       runningActual += day.dayRings + day.nightRings;
-      if (prevDate) {
-        let tempD = new Date(prevDate); tempD.setDate(tempD.getDate() + 1);
-        let endD = new Date(day.date);
-        while (tempD <= endD) { runningPlan += getPlanForDate(tempD.toISOString().split("T")[0], planConfig); tempD.setDate(tempD.getDate() + 1); }
-      } else { runningPlan += getPlanForDate(day.date, planConfig); }
-      prevDate = day.date;
       return {
         ...day, plan: getPlanForDate(day.date, planConfig),
         displayDate: new Date(day.date).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" }),
-        actualAcc: runningActual, planAcc: Math.round(runningPlan * 10) / 10
+        actualAcc: runningActual
       };
     });
-    return rows.map((row, i) => {
+    return withAnchoredPlanAcc(rows, planConfig, filterStart).map((row, i) => {
       const win = rows.slice(Math.max(0, i - 6), i + 1);
       const ma = win.reduce((s, r) => s + (r.dayRings + r.nightRings), 0) / win.length;
       return { ...row, ma7: Math.round(ma * 10) / 10 };
     });
-  }, [baseSegmentRecords, planConfig, segFilterMode, segFilterDate, getPlanForDate]);
+  }, [baseSegmentRecords, planConfig, segFilterMode, segFilterDate, getPlanForDate, filterStart]);
 
   // วันเยอะ (>31) → ซ่อนตัวเลขบนแท่ง/เส้นอัตโนมัติ ให้อ่านง่าย
   const manyBars = segChartData.length > 31;
@@ -447,10 +439,7 @@ export default function SegmentAnalysisView({ segmentRecords = [], projectInfo, 
                     <label className="text-xs font-semibold text-ink-2 block mb-1">Baseline Actual (Rings)</label>
                     <input type="number" value={planConfig.baseActualAcc} onChange={e => setPlanConfig({ ...planConfig, baseActualAcc: Number(e.target.value) })} className="w-full bg-surface border border-line rounded-input p-2 outline-none focus:border-navy font-mono text-sm text-ink" />
                   </div>
-                  <div>
-                    <label className="text-xs font-semibold text-ink-2 block mb-1">Baseline Plan (Rings)</label>
-                    <input type="number" value={planConfig.basePlanAcc} onChange={e => setPlanConfig({ ...planConfig, basePlanAcc: Number(e.target.value) })} className="w-full bg-surface border border-line rounded-input p-2 outline-none focus:border-navy font-mono text-sm text-ink" />
-                  </div>
+                  <p className="text-xs text-ink-3 self-end">แผนสะสมเริ่มจากผลงานจริงของวันก่อนวันแรกของแผน</p>
                 </div>
               </div>
               <div>

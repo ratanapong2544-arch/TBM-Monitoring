@@ -7,7 +7,7 @@ import { filterByState } from "../../hooks/useGlobalFilter";
 import { formatDisplayDate } from "../../utils/formatters";
 import { getRingNumeric, calculateSoilVolume, dedupeRings, isDayRing } from "../../utils/helpers";
 import { drivePhotosFolder } from "../../utils/constants";
-import { distancePlanFor, plannedDistanceToNow, currentMonthBKK } from "../../utils/planConfig";
+import { distancePlanFor, plannedDistanceToDate } from "../../utils/planConfig";
 import { ROUTE_TOTAL } from "../../utils/routeConfig";
 import { chartColors, tooltipStyle } from "../../ui-ux-pro-max/chartTheme";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
@@ -93,11 +93,12 @@ const ExecutiveDashboardView = ({ segmentRecords, groutRecords, dailyReports = [
     };
   }, [filteredSegments, filteredGrout]);
 
-  // Plan variance: แผนสะสมถึงเดือนปัจจุบัน (per-machine) vs actual. null เมื่อไม่มีแผน.
+  // Plan variance: แผนสะสมถึงวันนี้ (per-machine) vs actual. null เมื่อไม่มีแผน.
   const planVariance = useMemo(() => {
     const cfg = distancePlanFor(distPlanConfig);
     if (!cfg.ranges || cfg.ranges.length === 0) return null;
-    const planAcc = plannedDistanceToNow(cfg, { asOfMonth: currentMonthBKK(), totalRouteDistance: ROUTE_TOTAL[machine] || 0 });
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+    const planAcc = plannedDistanceToDate(cfg, { asOfDate: today, totalRouteDistance: ROUTE_TOTAL[machine] || 0 });
     if (planAcc <= 0) return null;
     const actual = overallStats.totalDistance;
     return { planToNow: planAcc, variance: actual - planAcc, behind: actual - planAcc < 0 };

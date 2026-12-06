@@ -61,3 +61,50 @@ export const DEFAULT_PLAN_CONFIG = { basePlanAcc: 0, baseActualAcc: 0, ranges: [
 export function planConfigFor(config) {
   return { ...DEFAULT_PLAN_CONFIG, ...(config || {}), ranges: (config && config.ranges) || [] };
 }
+
+const nextDay = (ymd) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+
+export function planForDate(cfg, ymd) {
+  for (const r of (cfg && cfg.ranges) || []) {
+    if ((!r.start || ymd >= r.start) && (!r.end || ymd <= r.end)) return parseFloat(r.dailyPlan) || 0;
+  }
+  return 0;
+}
+
+export function planStartOf(cfg) {
+  const starts = ((cfg && cfg.ranges) || []).map((r) => r.start).filter(Boolean).sort();
+  return starts[0] || null;
+}
+
+// The plan line starts from where the actual line stands the day before the plan begins (or the
+// day before the window when the window opens later), so plan and actual share one frame in every
+// filter. A plan made mid-project (a re-baseline) has no history: before its first day it is null.
+// rows: sorted { date: "YYYY-MM-DD", actualAcc, dayRings, nightRings }.
+// windowStart: first day of the chosen month/range (null = from the first row).
+export function withAnchoredPlanAcc(rows, cfg, windowStart = null) {
+  const start = planStartOf(cfg);
+  if (!start || rows.length === 0) return rows.map((r) => ({ ...r, planAcc: null }));
+  const before = rows.filter((r) => r.date < start);
+  const first = rows[0];
+  let acc = before.length ? before[before.length - 1].actualAcc : first.actualAcc - (first.dayRings + first.nightRings);
+  const from = windowStart && windowStart < first.date ? windowStart : first.date;
+  let cursor = before.length ? start : (from > start ? from : start);
+  return rows.map((r) => {
+    if (r.date < start) return { ...r, planAcc: null };
+    for (let loop = 0; cursor <= r.date && loop < 5000; loop++) { acc += planForDate(cfg, cursor); cursor = nextDay(cursor); }
+    return { ...r, planAcc: Math.round(acc * 10) / 10 };
+  });
+}
+
+// Planned distance up to a day, not to the end of its month: the month is spread evenly over its
+// days. shortcut: rest days inside the month are not known here, use the daily ring plan if that matters.
+export function plannedDistanceToDate(cfg, { asOfDate, totalRouteDistance = 0 } = {}) {
+  if (!asOfDate) return 0;
+  const [y, m, d] = asOfDate.split("-").map(Number);
+  const month = asOfDate.slice(0, 7);
+  const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+  const upToPrev = plannedDistanceToNow(cfg, { asOfMonth: prev, totalRouteDistance });
+  const upToThis = plannedDistanceToNow(cfg, { asOfMonth: month, totalRouteDistance });
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return upToPrev + (upToThis - upToPrev) * (d / days);
+}

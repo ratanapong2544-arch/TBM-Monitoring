@@ -630,7 +630,7 @@ test("switching machine does not carry the other machine's plan across", async (
   // numbers. Pressing บันทึก on TBM2 then wrote TBM1's plan to `planConfig_TBM2` on the sheet.
   const mutate = jest.fn(async () => ({ optimisticRecord: {} }));
   const perMachine = machine => (machine === "TBM1"
-    ? { planConfig: { basePlanAcc: 777, ranges: [] }, distPlanConfig: { ranges: [{ start: "2026-09", end: "2026-12", monthlyPlan: 150 }] } }
+    ? { planConfig: { baseActualAcc: 777, ranges: [] }, distPlanConfig: { ranges: [{ start: "2026-09", end: "2026-12", monthlyPlan: 150 }] } }
     : {});
   const view = await settle(renderAppPerMachine(perMachine, { mutate }));
 

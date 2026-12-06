@@ -7,7 +7,7 @@ import { getRingNumeric, getLogicalShiftDate, calculateSoilVolume, dedupeRings, 
 import { buildMutationEnvelope, refuseAmbiguousRecord } from "../../offline/mutationEnvelope";
 import { ResponsiveContainer, ComposedChart, CartesianGrid, XAxis, YAxis, Tooltip, Bar, Line } from "recharts";
 import { Badge } from "../../ui-ux-pro-max";
-import { planConfigFor } from "../../utils/planConfig";
+import { planConfigFor, withAnchoredPlanAcc, planStartOf } from "../../utils/planConfig";
 
 const SegmentDashboardView = ({ segmentRecords, machine = "TBM1", onMutate, syncMeta, planConfig: planConfigProp }) => {
   const [filterMode, setFilterMode] = useState("all");
@@ -120,35 +120,20 @@ const SegmentDashboardView = ({ segmentRecords, machine = "TBM1", onMutate, sync
     const sortedArray = Array.from(datesMap.values()).sort((a, b) => a.date.localeCompare(b.date));
 
     let runningActual = parseFloat(planConfig.baseActualAcc) || 0;
-    let runningPlan = parseFloat(planConfig.basePlanAcc) || 0;
-    let prevDate = null;
 
-    const mappedArray = sortedArray.map((day, index) => {
+    const mappedArray = sortedArray.map((day) => {
       runningActual += day.dayRings + day.nightRings;
-      if (prevDate) {
-        let tempD = new Date(prevDate);
-        tempD.setDate(tempD.getDate() + 1);
-        let endD = new Date(day.date);
-        while (tempD <= endD) {
-          runningPlan += getPlanForDate(tempD.toISOString().split("T")[0], planConfig);
-          tempD.setDate(tempD.getDate() + 1);
-        }
-      } else {
-        runningPlan += getPlanForDate(day.date, planConfig);
-      }
-      prevDate = day.date;
-
       return {
         ...day,
         plan: getPlanForDate(day.date, planConfig),
         displayDate: new Date(day.date).toLocaleDateString("th-TH", { day: "numeric", month: "short" }),
         actualAcc: runningActual,
-        planAcc: Math.round(runningPlan * 10) / 10,
       };
     });
 
-    return mappedArray;
-  }, [baseSegmentRecords, planConfig, getPlanForDate]);
+    const windowStart = filterMode === "monthly" ? `${filterMonth}-01` : filterMode === "range" ? (rangeStart || null) : null;
+    return withAnchoredPlanAcc(mappedArray, planConfig, windowStart);
+  }, [baseSegmentRecords, planConfig, getPlanForDate, filterMode, filterMonth, rangeStart]);
 
   const chartData = useMemo(() => {
     if (filterMode === "daily") {
@@ -160,15 +145,9 @@ const SegmentDashboardView = ({ segmentRecords, machine = "TBM1", onMutate, sync
           baselineAcc += baseSegmentRecords.filter((r) => formatDisplayDate(r.date) === d && r.status !== "In Progress" && r.installType !== "Temporary").length;
         }
       }
-      let baselinePlan = parseFloat(planConfig.basePlanAcc) || 0;
-      if (sortedDates.length > 0 && filterDate > sortedDates[0]) {
-        let tempD = new Date(sortedDates[0]);
-        let endD = new Date(filterDate);
-        while (tempD < endD) {
-          baselinePlan += getPlanForDate(tempD.toISOString().split("T")[0], planConfig);
-          tempD.setDate(tempD.getDate() + 1);
-        }
-      }
+      // the day's plan line starts where the actual line starts; none before the plan begins
+      const planStart = planStartOf(planConfig);
+      const hasPlan = planStart !== null && filterDate >= planStart;
       const currentDayPlan = getPlanForDate(filterDate, planConfig);
       const hourlyData = Array.from({ length: 24 }, (_, i) => ({ displayDate: `${String(i).padStart(2, "0")}:00`, dayRings: 0, nightRings: 0, tempRings: 0, totalRings: 0, plan: currentDayPlan / 24 }));
 
@@ -187,11 +166,11 @@ const SegmentDashboardView = ({ segmentRecords, machine = "TBM1", onMutate, sync
         }
       });
       let currentAcc = baselineAcc;
-      let currentPlan = baselinePlan;
+      let currentPlan = baselineAcc;
       return hourlyData.map((h) => {
         currentAcc += h.totalRings;
         currentPlan += currentDayPlan / 24;
-        return { ...h, actualAcc: currentAcc, planAcc: Math.round(currentPlan * 10) / 10 };
+        return { ...h, actualAcc: currentAcc, planAcc: hasPlan ? Math.round(currentPlan * 10) / 10 : null };
       });
     }
 
@@ -635,10 +614,7 @@ const SegmentDashboardView = ({ segmentRecords, machine = "TBM1", onMutate, sync
                     <label className="text-xs font-semibold text-ink-2 block mb-1">Baseline Actual (Rings)</label>
                     <input type="number" value={planConfig.baseActualAcc} onChange={(e) => setPlanConfig({ ...planConfig, baseActualAcc: Number(e.target.value) })} className="w-full bg-surface border border-line rounded-input p-2 outline-none focus:border-navy font-mono text-sm" />
                   </div>
-                  <div>
-                    <label className="text-xs font-semibold text-ink-2 block mb-1">Baseline Plan (Rings)</label>
-                    <input type="number" value={planConfig.basePlanAcc} onChange={(e) => setPlanConfig({ ...planConfig, basePlanAcc: Number(e.target.value) })} className="w-full bg-surface border border-line rounded-input p-2 outline-none focus:border-navy font-mono text-sm" />
-                  </div>
+                  <p className="text-xs text-ink-3 self-end">แผนสะสมเริ่มจากผลงานจริงของวันก่อนวันแรกของแผน</p>
                 </div>
               </div>
 

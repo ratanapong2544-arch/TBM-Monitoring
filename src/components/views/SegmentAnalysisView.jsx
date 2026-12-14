@@ -9,6 +9,9 @@ import { PROJECT_DEADLINE, PLAN_TOTAL_RINGS } from "../../utils/constants";
 import { computePaceStats } from "../../utils/paceStats";
 import { ROUTE_TOTAL } from "../../utils/routeConfig";
 import { chartColors, axisTick, tooltipStyle } from "../../ui-ux-pro-max/chartTheme";
+
+// Site team asked for bigger axis text on this chart (2026-12-14); other charts keep the theme size.
+const segAxisTick = { ...axisTick, fontSize: 13 };
 import {
   ResponsiveContainer, ComposedChart, CartesianGrid, XAxis, YAxis, Tooltip, Bar, Line, LabelList
 } from "recharts";
@@ -400,11 +403,11 @@ export default function SegmentAnalysisView({ segmentRecords = [], projectInfo, 
         <div className="h-[350px] sm:h-[500px] w-full">
           <div className="w-full h-full">
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={segChartData} margin={{ top: 20, right: 30, left: 10, bottom: 20 }}>
+              <ComposedChart data={segChartData} margin={{ top: 20, right: 30, left: 10, bottom: 36 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartColors.grid} />
-                <XAxis dataKey="displayDate" tick={axisTick} angle={-45} textAnchor="end" height={80} stroke={chartColors.axis} label={{ value: "วันที่ (Date)", position: "insideBottom", offset: -20, fill: chartColors.axisLabel, fontSize: 12, fontWeight: "bold" }} />
-                <YAxis yAxisId="left" domain={[0, segFilterMode === "daily" ? "auto" : 10]} tick={axisTick} axisLine={{ stroke: chartColors.axis }} tickLine={false} label={{ value: 'อัตราการขุดเจาะ (Rings / Day)', angle: -90, position: 'insideLeft', offset: -5, fill: chartColors.axisLabel, fontSize: 11, fontWeight: 'bold' }} />
-                {segFilterMode !== "daily" && <YAxis yAxisId="right" orientation="right" domain={["auto", "auto"]} tick={axisTick} axisLine={{ stroke: chartColors.axis }} tickLine={false} label={{ value: 'สะสม (Cumulative Rings)', angle: 90, position: 'insideRight', offset: -5, fill: chartColors.axisLabel, fontSize: 11, fontWeight: 'bold' }} />}
+                <XAxis dataKey="displayDate" tick={segAxisTick} angle={-45} textAnchor="end" height={96} stroke={chartColors.axis} label={{ value: "วันที่ (Date)", position: "insideBottom", offset: -20, fill: chartColors.axisLabel, fontSize: 14, fontWeight: "bold" }} />
+                <YAxis yAxisId="left" domain={[0, segFilterMode === "daily" ? "auto" : 10]} tick={segAxisTick} axisLine={{ stroke: chartColors.axis }} tickLine={false} label={{ value: 'อัตราการขุดเจาะ (Rings / Day)', angle: -90, position: 'insideLeft', offset: -5, fill: chartColors.axisLabel, fontSize: 14, fontWeight: 'bold' }} />
+                {segFilterMode !== "daily" && <YAxis yAxisId="right" orientation="right" domain={["auto", "auto"]} tick={segAxisTick} axisLine={{ stroke: chartColors.axis }} tickLine={false} label={{ value: 'สะสม (Cumulative Rings)', angle: 90, position: 'insideRight', offset: -5, fill: chartColors.axisLabel, fontSize: 14, fontWeight: 'bold' }} />}
                 <Tooltip {...tooltipStyle} />
                 {segFilterMode !== "daily" && <Line yAxisId="left" type="monotone" dataKey="plan" stroke={chartColors.axis} strokeWidth={2} dot={segChartData.length <= 24 ? { r: 0 } : { r: 2 }} name="Plan Daily" hide={!!hiddenSeries.plan} isAnimationActive={printingChartId === "all"} />}
                 <Bar yAxisId="left" dataKey="dayRings" stackId="a" fill={chartColors.dayShift} name="Perm. D/S" radius={[0, 0, 0, 0]} maxBarSize={40} isAnimationActive={printingChartId === "all"}>
@@ -509,9 +512,9 @@ export default function SegmentAnalysisView({ segmentRecords = [], projectInfo, 
                     <ResponsiveContainer>
                       <ComposedChart data={segChartData} margin={{ top: 20, right: 20, left: 0, bottom: 20 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartColors.grid} />
-                        <XAxis dataKey="displayDate" tick={axisTick} angle={-45} textAnchor="end" height={60} />
-                        <YAxis yAxisId="left" domain={[0, segFilterMode === "daily" ? "auto" : 10]} tick={axisTick} axisLine={false} tickLine={false} />
-                        {segFilterMode !== "daily" && <YAxis yAxisId="right" orientation="right" domain={["auto", "auto"]} tick={axisTick} axisLine={false} tickLine={false} />}
+                        <XAxis dataKey="displayDate" tick={segAxisTick} angle={-45} textAnchor="end" height={60} />
+                        <YAxis yAxisId="left" domain={[0, segFilterMode === "daily" ? "auto" : 10]} tick={segAxisTick} axisLine={false} tickLine={false} />
+                        {segFilterMode !== "daily" && <YAxis yAxisId="right" orientation="right" domain={["auto", "auto"]} tick={segAxisTick} axisLine={false} tickLine={false} />}
                         <Tooltip {...tooltipStyle} />
                         {segFilterMode !== "daily" && <Line yAxisId="left" type="monotone" dataKey="plan" stroke={chartColors.axis} strokeWidth={2} dot={segChartData.length <= 24 ? { r: 0 } : { r: 2 }} name="Plan Daily" hide={!!hiddenSeries.plan} />}
                         <Bar yAxisId="left" dataKey="dayRings" stackId="a" fill={chartColors.dayShift} name="Perm. D/S" radius={[0, 0, 0, 0]} maxBarSize={40}>

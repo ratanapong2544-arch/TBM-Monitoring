@@ -93,14 +93,14 @@ ${excavLine}
 
 2.งานติดตั้งผนังอุโมงค์ (Segment)
 -ประกอบ ${segmentDetails} = ${summary.permCount ?? 0} Ring/Shift
--จำนวน Ring สะสม = Permanent ${accumulation.permRings ?? 0} Ring, Tempo ${accumulation.tempRings ?? 0} Ring
+-จำนวน Ring สะสม = Permanent ${accumulation.permRings ?? 0} Ring${accumulation.tempRings ? `, Tempo ${accumulation.tempRings} Ring` : ""}
 -ระยะติดตั้ง ${summary.totalLength ?? "0.00"} m./Shift
 -ระยะติดตั้งสะสม ${accumulation.totalAccumDist ?? "0.000"} m
 
 3.Primary Grout
 -Ring ${groutRingRange} = ${summary.uniqueGroutedRings ?? 0} Ring/Shift
 -Grout สะสมถึง = ${latestGroutRing}
--Grout Volumn ${groutDetails}
+-Grout Volume ${groutDetails}
 
 4.สภาพดินที่ขุดเจาะ
 -${soilTypes}

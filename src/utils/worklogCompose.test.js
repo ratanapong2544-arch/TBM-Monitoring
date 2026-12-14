@@ -35,8 +35,15 @@ test("composes section 2 segment + accumulation", () => {
   expect(txt).toContain("ระยะติดตั้งสะสม 709.700 m");
 });
 
+test("no temporary rings → the Tempo part is left out (site team, 2026-12-14)", () => {
+  const txt = composeExcavationWorkLog({ ...baseArgs, accumulation: { ...baseArgs.accumulation, tempRings: 0 } });
+  expect(txt).toContain("-จำนวน Ring สะสม = Permanent 508 Ring\n");
+  expect(txt).not.toContain("Tempo");
+});
+
 test("composes section 3 grout + section 4 soil", () => {
   const txt = composeExcavationWorkLog(baseArgs);
+  expect(txt).toContain("-Grout Volume P507");
   expect(txt).toContain("Ring P507 = 1 Ring/Shift");
   expect(txt).toContain("P507 = 3.100 m3 (100.00%)");
   expect(txt).toContain("Sand / Gravel");
